@@ -69,20 +69,33 @@ public sealed class TwoFactorOptions
 }
 
 /// <summary>
-/// Session lifetime, TR-SEC-07, applied to ASP.NET Core Identity's own authentication cookie
-/// (<c>Bitstream.Web/Program.cs</c>'s <c>ConfigureApplicationCookie</c>) — <see cref="IdleTimeout"/>
-/// as the cookie's sliding expiry, <see cref="AbsoluteTimeout"/> as an extra cap enforced from a
-/// custom <c>OnValidatePrincipal</c> check, since cookie auth alone only offers one or the other.
+/// Session lifetime, TR-SEC-07 as tightened by the security team's requirements, applied to
+/// ASP.NET Core Identity's own authentication cookie (<c>Bitstream.Web/Program.cs</c>'s
+/// <c>ConfigureApplicationCookie</c>). <see cref="IdleTimeout"/> is the cookie's sliding expiry;
+/// on top of it an <c>OnValidatePrincipal</c> check measures inactivity from the user's last own
+/// request (background list and notification refreshes do not count), applies the shorter
+/// <see cref="AdministratorIdleTimeout"/> to administrators, and enforces
+/// <see cref="AbsoluteTimeout"/> from the moment of sign-in.
 /// </summary>
 public sealed class SessionOptions
 {
     public const string SectionName = "Security:Session";
 
-    /// <summary>TR-SEC-07: 30 minutes.</summary>
+    /// <summary>Role whose sessions get <see cref="AdministratorIdleTimeout"/>.</summary>
+    public const string AdministratorRoleName = "Administrator";
+
+    /// <summary>Operator sessions (every role but Administrator): at most 30 minutes.</summary>
     public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromMinutes(30);
 
-    /// <summary>TR-SEC-07: 12 hours, whichever of the two is reached first.</summary>
-    public TimeSpan AbsoluteTimeout { get; set; } = TimeSpan.FromHours(12);
+    /// <summary>Administrator sessions: at most 15 minutes.</summary>
+    public TimeSpan AdministratorIdleTimeout { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>At most 8 hours from sign-in, whatever the activity; the user then signs in again.</summary>
+    public TimeSpan AbsoluteTimeout { get; set; } = TimeSpan.FromHours(8);
+
+    /// <summary>The idle timeout for a user of the given role.</summary>
+    public TimeSpan IdleTimeoutFor(string? roleName) =>
+        string.Equals(roleName, AdministratorRoleName, StringComparison.Ordinal) ? AdministratorIdleTimeout : IdleTimeout;
 
     /// <summary>Name of the authentication cookie.</summary>
     public string CookieName { get; set; } = "bitstream_session";

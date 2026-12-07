@@ -256,9 +256,9 @@ public sealed class AuthController : Controller
             // Every user has TwoFactorEnabled = true (AdministrationService.CreateUserAsync) —
             // this branch is not the normal path, but PasswordSignInAsync already completed the
             // full sign-in (cookie set) if it is somehow reached, so just report success.
-            return Ok(new SessionResponse(
-                await BuildCurrentUserResponseAsync(user, cancellationToken).ConfigureAwait(false),
-                clock.UtcNow + sessionOptions.CurrentValue.IdleTimeout));
+            var currentUser = await BuildCurrentUserResponseAsync(user, cancellationToken).ConfigureAwait(false);
+
+            return Ok(new SessionResponse(currentUser, clock.UtcNow + sessionOptions.CurrentValue.IdleTimeoutFor(currentUser.Role)));
         }
 
         string? provisioningUri = null;
@@ -408,9 +408,9 @@ public sealed class AuthController : Controller
         logger.LogInformation("User {UserId} signed in.", user.Id);
         WarnIfSessionCookieWillBeDropped(user.Id, logger);
 
-        return Ok(new SessionResponse(
-            await BuildCurrentUserResponseAsync(user, cancellationToken).ConfigureAwait(false),
-            clock.UtcNow + sessionOptions.CurrentValue.IdleTimeout));
+        var signedInUser = await BuildCurrentUserResponseAsync(user, cancellationToken).ConfigureAwait(false);
+
+        return Ok(new SessionResponse(signedInUser, clock.UtcNow + sessionOptions.CurrentValue.IdleTimeoutFor(signedInUser.Role)));
     }
 
     [HttpPost("Logout")]

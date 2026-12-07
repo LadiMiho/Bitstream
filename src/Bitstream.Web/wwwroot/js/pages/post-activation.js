@@ -351,11 +351,11 @@ function queryParams() {
 
 let refresher = null;
 
-async function fetchPage() {
+async function fetchPage({ background = false } = {}) {
   const params = queryParams();
   params.set('skip', String(currentSkip));
   params.set('take', String(currentPageSize));
-  return api.get(`${BASE}/Search?${params}`);
+  return api.get(`${BASE}/Search?${params}`, { background });
 }
 
 function renderPage(result) {

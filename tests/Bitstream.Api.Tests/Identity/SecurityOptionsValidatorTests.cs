@@ -99,10 +99,42 @@ public sealed class SessionOptionsValidatorTests
     private readonly SessionOptionsValidator _validator = new();
 
     [Fact]
-    public void Accepts_the_TRD_default_values()
+    public void Accepts_the_default_values()
     {
-        // TR-SEC-07: 30 minutes idle, 12 hours absolute.
-        Assert.True(_validator.Validate(null, new SessionOptions()).Succeeded);
+        var options = new SessionOptions();
+
+        Assert.Equal(TimeSpan.FromMinutes(30), options.IdleTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(15), options.AdministratorIdleTimeout);
+        Assert.Equal(TimeSpan.FromHours(8), options.AbsoluteTimeout);
+        Assert.True(_validator.Validate(null, options).Succeeded);
+    }
+
+    [Fact]
+    public void Gives_administrators_the_shorter_idle_timeout()
+    {
+        var options = new SessionOptions();
+
+        Assert.Equal(TimeSpan.FromMinutes(15), options.IdleTimeoutFor("Administrator"));
+        Assert.Equal(TimeSpan.FromMinutes(30), options.IdleTimeoutFor("ServiceDesk"));
+        Assert.Equal(TimeSpan.FromMinutes(30), options.IdleTimeoutFor(null));
+    }
+
+    [Fact]
+    public void Rejects_an_operator_idle_timeout_above_30_minutes()
+    {
+        Assert.True(_validator.Validate(null, new SessionOptions { IdleTimeout = TimeSpan.FromMinutes(31) }).Failed);
+    }
+
+    [Fact]
+    public void Rejects_an_administrator_idle_timeout_above_15_minutes()
+    {
+        Assert.True(_validator.Validate(null, new SessionOptions { AdministratorIdleTimeout = TimeSpan.FromMinutes(16) }).Failed);
+    }
+
+    [Fact]
+    public void Rejects_an_absolute_timeout_above_8_hours()
+    {
+        Assert.True(_validator.Validate(null, new SessionOptions { AbsoluteTimeout = TimeSpan.FromHours(12) }).Failed);
     }
 
     [Fact]
@@ -112,8 +144,8 @@ public sealed class SessionOptionsValidatorTests
         // longer than the absolute one would never apply.
         var result = _validator.Validate(null, new SessionOptions
         {
-            IdleTimeout = TimeSpan.FromHours(13),
-            AbsoluteTimeout = TimeSpan.FromHours(12)
+            IdleTimeout = TimeSpan.FromMinutes(20),
+            AbsoluteTimeout = TimeSpan.FromMinutes(10)
         });
 
         Assert.True(result.Failed);

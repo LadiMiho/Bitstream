@@ -1,6 +1,6 @@
 # Bitstream Portal — Security Overview
 
-Version 1.3 · November 2026 · Schema version 23 · Internal — confidential
+Version 1.4 · November 2026 · Schema version 23 · Internal — confidential
 
 ## Purpose and scope
 
@@ -53,17 +53,17 @@ The policy floors are validated at start-up: a configuration weaker than 14 char
 
 ## Session management
 
-A session ends after 30 minutes without activity or 12 hours after sign-in, whichever comes first, and permission or lock changes apply on the very next request.
+A session ends after 30 minutes without activity (15 minutes for administrators) or 8 hours after sign-in, whichever comes first, and permission or lock changes apply on the very next request.
 
 | Control | Implementation |
 | --- | --- |
 | Session cookie | `bitstream_session`, `HttpOnly`, `Secure` (always, unless the test-only switch below is on), `SameSite=Strict` |
-| Idle timeout | 30 minutes, sliding (`Security:Session:IdleTimeout`) |
-| Absolute timeout | 12 hours from sign-in, enforced on every request (`Security:Session:AbsoluteTimeout`) |
+| Idle timeout | 30 minutes for operators, 15 minutes for administrators (Security:Session:AdministratorIdleTimeout), measured from the user's last own request (`Security:Session:IdleTimeout`) |
+| Absolute timeout | 8 hours from sign-in, enforced on every request (`Security:Session:AbsoluteTimeout`) |
 | Revalidation | The user, roles, permissions and lock state are reloaded on every request (security-stamp interval = 0) |
 | Sign-out | Server-side: the session is invalidated, not only forgotten by the browser |
 | Password change | All other sessions of the user are invalidated |
-| Background refresh | Lists that refresh every minute pause after 15 minutes without user input, so an unattended screen still times out; a 401 stops refreshing |
+| Background refresh | Automatic list and notification refreshes are sent as background requests that never count as activity, so an unattended screen still times out; lists also pause after 15 minutes without user input; a 401 stops refreshing |
 | Cookie and token encryption | ASP.NET Core Data Protection, key ring shared by both hosts in `ops.DataProtectionKeys` (see Data protection) |
 
 The switch `Security:AllowInsecureHttp` drops the `Secure` flag and HSTS for test servers without an HTTPS binding. The application logs a warning at start-up when it is on; it must be off in production.
@@ -197,7 +197,7 @@ These settings decide whether the controls above are in force on a given server;
 - [ ] `DataProtection:CertificateThumbprint` points to a certificate installed on both servers, so the key ring is encrypted at rest.
 - [ ] The database service account has exactly the rights in `0008_permissions.sql` and `0032_identity_permissions.sql` (no `db_owner`, no other role).
 - [ ] `Integration:Email:RedirectAllMailTo` is empty in production and `LogPayloads` is `false`.
-- [ ] Security policy values are as approved: idle 30 min, absolute 12 h, password 14 chars / 4 classes / history 5, lockout 5 attempts, 2FA channel.
+- [ ] Security policy values are as approved: idle 30 min (administrators 15 min), absolute 8 h, password 14 chars / 4 classes / history 5, lockout 5 attempts, 2FA channel.
 - [ ] Log folders are readable only by administrators and included in the backup and retention plan.
 - [ ] The inbound API (`/api/v1/...`) is reachable only from CRM's network, and `/health/*` only from monitoring.
 

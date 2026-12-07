@@ -5,9 +5,9 @@
  * paging) and how to render them; this module runs every load through one place so it can:
  * reload every minute without touching open drawers, show "Updated hh:mm:ss" and a spinning
  * refresh icon while loading, ignore a response overtaken by a newer search, wait while the tab
- * is hidden or a row menu is open, pause once the user has been away for longer than the sign-in
- * idle timeout would allow (so the background calls do not keep an abandoned session alive,
- * TR-SEC-07), and stop when the session has ended.
+ * is hidden or a row menu is open, pause once the user has been away for a while (to spare the
+ * server; the refreshes are marked as background requests, which never keep an abandoned session
+ * alive, see Security/SessionTimestamps.cs), and stop when the session has ended.
  */
 import { ApiError } from './api-client.js';
 
@@ -19,7 +19,8 @@ const AWAY_AFTER_MS = 15 * 60 * 1000;
  * @param {HTMLElement} options.statusElement   Shows "Updated …" / "Refreshing…".
  * @param {HTMLButtonElement} options.button    Refresh-now button; its svg spins while loading.
  * @param {HTMLElement} options.errorElement    The grid's error banner.
- * @param {() => Promise<any>} options.fetchPage Fetches the rows for the current search/filters/page.
+ * @param {(options: { background: boolean }) => Promise<any>} options.fetchPage Fetches the rows for the current
+ *   search/filters/page; passes `background` on to api.get so automatic refreshes do not count as activity.
  * @param {(result: any) => void} options.render Renders a fetched result.
  * @param {(error: any) => string} options.describeError
  * @param {() => boolean} options.isMenuOpen     True while a row menu is open.
@@ -87,7 +88,7 @@ export function createGridRefresher({ statusElement, button, errorElement, fetch
     setStatus('Refreshing…', { busy: true });
 
     try {
-      const result = await fetchPage();
+      const result = await fetchPage({ background });
       if (current !== sequence) {
         // A newer search (another page, filter or search term) has started; its result wins.
         return;

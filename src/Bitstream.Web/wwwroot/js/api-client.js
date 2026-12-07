@@ -15,6 +15,9 @@
 
 const CORRELATION_HEADER = 'X-Correlation-Id';
 
+/** Marks a request as an automatic refresh; see Security/SessionTimestamps.cs. */
+const BACKGROUND_HEADER = 'X-Bitstream-Background';
+
 export class ApiError extends Error {
   /**
    * @param {string} message
@@ -59,7 +62,7 @@ export function newCorrelationId() {
 
 /**
  * @param {string} path
- * @param {{ method?: string, body?: unknown }} [options]
+ * @param {{ method?: string, body?: unknown, background?: boolean }} [options]
  * @returns {Promise<unknown>} Parsed JSON body, or null for a 204.
  */
 export async function apiRequest(path, options = {}) {
@@ -71,6 +74,9 @@ export async function apiRequest(path, options = {}) {
     headers: {
       Accept: 'application/json',
       [CORRELATION_HEADER]: newCorrelationId(),
+      // An automatic refresh the user did not ask for: served normally, but the server does not
+      // count it as activity, so it never keeps an unattended session alive (SessionTimestamps.cs).
+      ...(options.background ? { [BACKGROUND_HEADER]: '1' } : {}),
       ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' })
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body)
@@ -138,8 +144,8 @@ export function reportClientError(page, error) {
 }
 
 export const api = {
-  /** @param {string} path */
-  get: (path) => apiRequest(path),
+  /** @param {string} path @param {{ background?: boolean }} [options] */
+  get: (path, options = {}) => apiRequest(path, { background: options.background === true }),
   /** @param {string} path @param {unknown} body */
   post: (path, body) => apiRequest(path, { method: 'POST', body }),
   /** @param {string} path @param {unknown} body */

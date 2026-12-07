@@ -78,14 +78,25 @@ public sealed class SessionOptionsValidator : IValidateOptions<SessionOptions>
 
         var failures = new List<string>();
 
-        if (options.IdleTimeout <= TimeSpan.Zero)
+        if (options.IdleTimeout <= TimeSpan.Zero || options.IdleTimeout > TimeSpan.FromMinutes(30))
         {
-            failures.Add("Security:Session:IdleTimeout must be greater than zero (TR-SEC-07).");
+            failures.Add(
+                "Security:Session:IdleTimeout must be greater than zero and at most 30 minutes (security requirement). " +
+                $"Configured: {options.IdleTimeout}.");
         }
 
-        if (options.AbsoluteTimeout <= TimeSpan.Zero)
+        if (options.AdministratorIdleTimeout <= TimeSpan.Zero || options.AdministratorIdleTimeout > TimeSpan.FromMinutes(15))
         {
-            failures.Add("Security:Session:AbsoluteTimeout must be greater than zero (TR-SEC-07).");
+            failures.Add(
+                "Security:Session:AdministratorIdleTimeout must be greater than zero and at most 15 minutes (security requirement). " +
+                $"Configured: {options.AdministratorIdleTimeout}.");
+        }
+
+        if (options.AbsoluteTimeout <= TimeSpan.Zero || options.AbsoluteTimeout > TimeSpan.FromHours(8))
+        {
+            failures.Add(
+                "Security:Session:AbsoluteTimeout must be greater than zero and at most 8 hours (security requirement). " +
+                $"Configured: {options.AbsoluteTimeout}.");
         }
 
         if (options.IdleTimeout > TimeSpan.Zero && options.AbsoluteTimeout > TimeSpan.Zero &&

@@ -96,9 +96,27 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 
+    // The moment of sign-in and of the user's last own request travel inside the (encrypted)
+    // cookie. IssuedUtc cannot serve for either: the security-stamp check below renews the
+    // cookie on every request, which moves IssuedUtc forward each time.
+    options.Events.OnSigningIn = context =>
+    {
+        var now = context.HttpContext.RequestServices.GetRequiredService<IClock>().UtcNow;
+
+        // RefreshSignInAsync (after a password change) keeps the original sign-in time.
+        if (SessionTimestamps.Read(context.Properties, SessionTimestamps.SignedInAtKey) is null)
+        {
+            SessionTimestamps.Write(context.Properties, SessionTimestamps.SignedInAtKey, now);
+        }
+
+        SessionTimestamps.Write(context.Properties, SessionTimestamps.LastActivityAtKey, now);
+        return Task.CompletedTask;
+    };
+
     // Compose with Identity's own security-stamp check (registered by AddIdentity) rather than
-    // replacing it: run it first, then enforce TR-SEC-07's absolute cap — "whichever of the two
-    // is reached first" — which cookie auth has no native concept of on its own.
+    // replacing it: run it first, then enforce the session limits cookie auth has no native
+    // concept of — the idle timeout of the caller's role, measured from their last own request,
+    // and the absolute cap from sign-in, whichever is reached first.
     var identityValidator = options.Events.OnValidatePrincipal;
 
     options.Events.OnValidatePrincipal = async context =>
@@ -110,14 +128,33 @@ builder.Services.ConfigureApplicationCookie(options =>
             return;
         }
 
-        var issuedUtc = context.Properties.IssuedUtc;
-        var clock = context.HttpContext.RequestServices.GetRequiredService<IClock>();
+        var services = context.HttpContext.RequestServices;
+        var now = services.GetRequiredService<IClock>().UtcNow;
+        var limits = services.GetRequiredService<IOptionsMonitor<Bitstream.Application.Configuration.SessionOptions>>().CurrentValue;
 
-        if (issuedUtc is not null && clock.UtcNow - issuedUtc.Value > sessionOptions.AbsoluteTimeout)
+        // A cookie issued before these timestamps existed falls back to IssuedUtc, once.
+        var signedInAt = SessionTimestamps.Read(context.Properties, SessionTimestamps.SignedInAtKey) ?? context.Properties.IssuedUtc;
+        var lastActivityAt = SessionTimestamps.Read(context.Properties, SessionTimestamps.LastActivityAtKey) ?? context.Properties.IssuedUtc;
+        var role = context.Principal.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+
+        if ((signedInAt is not null && now - signedInAt.Value > limits.AbsoluteTimeout) ||
+            (lastActivityAt is not null && now - lastActivityAt.Value > limits.IdleTimeoutFor(role)))
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme).ConfigureAwait(false);
+            return;
         }
+
+        SessionTimestamps.Write(context.Properties, SessionTimestamps.SignedInAtKey, signedInAt ?? now);
+
+        // Background refreshes (lists, notification bell) keep the cookie but do not count as
+        // activity, so an unattended screen still times out.
+        if (!SessionTimestamps.IsBackgroundRequest(context.HttpContext.Request))
+        {
+            SessionTimestamps.Write(context.Properties, SessionTimestamps.LastActivityAtKey, now);
+        }
+
+        context.ShouldRenew = true;
     };
 });
 

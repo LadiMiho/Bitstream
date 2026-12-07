@@ -72,7 +72,9 @@ if (root) {
 
     loading = true;
     try {
-      render(await api.get('/Notifications/Summary'));
+      // Always an automatic load (page start, polling, another tab's change): it must not
+      // count as the user's activity for the session idle timeout.
+      render(await api.get('/Notifications/Summary', { background: true }));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         stopped = true;
