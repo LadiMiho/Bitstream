@@ -31,6 +31,9 @@ builder.Configuration.AddEnvironmentVariables(prefix: "BITSTREAM_");
 // Plain-text log file per day (Logging:File), alongside the console: logs/bitstream-api-yyyyMMdd.log.
 builder.AddBitstreamFileLogging("bitstream-api");
 
+// Oversized requests are refused with 413 (5 MB; see RequestLimits).
+builder.AddBitstreamRequestLimits();
+
 // --- Composition root ------------------------------------------------------------------
 builder.Services.AddBitstreamApplication(builder.Configuration);
 builder.Services.AddBitstreamPersistence(builder.Configuration);
@@ -126,6 +129,9 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+// Request bodies over 5 MB are refused with 413 before anything reads them (RequestLimits).
+app.UseBitstreamRequestLimits();
 
 if (!app.Environment.IsDevelopment())
 {

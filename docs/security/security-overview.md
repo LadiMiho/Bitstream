@@ -1,6 +1,6 @@
 # Bitstream Portal — Security Overview
 
-Version 1.4 · November 2026 · Schema version 23 · Internal — confidential
+Version 1.5 · November 2026 · Schema version 23 · Internal — confidential
 
 ## Purpose and scope
 
@@ -104,7 +104,7 @@ The portal is a same-origin, server-rendered application: every change goes thro
 | Transport | HTTPS only: HTTP is redirected, HSTS is sent outside Development, and the cookie is `Secure`. TLS 1.2 or higher is required (TR-SEC-26), but the protocol versions and cipher suites are Windows (SCHANNEL) settings that the deployment scripts do not change: TLS 1.0/1.1 and weak ciphers must be disabled on each server; see Open items. |
 | Open redirect | Return URLs after sign-in are accepted only when local. |
 | Error disclosure | Errors return a generic RFC 7807 problem response; stack traces are never shown outside Development. Every request carries a correlation ID for support. |
-| Request flooding | Fixed-window rate limits: sign-in 20 requests / 60 s, administration and grids 60 / 60 s, CRM inbound 200 / s. Excess calls get 429. |
+| Request flooding | Fixed-window rate limits: sign-in 20 requests / 60 s, administration and grids 60 / 60 s, CRM inbound 200 / s. Excess calls get 429. Request bodies over 5 MB are refused with 413, by IIS and again by the application. |
 | Configuration mistakes | Every options section is validated at start-up; an invalid or weaker-than-policy setting stops the host instead of running insecurely. |
 | Browser hardening headers | Both hosts' `web.config` send `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` (no framing, against clickjacking) and `Referrer-Policy: no-referrer`, and remove the `X-Powered-By` header. No Content-Security-Policy yet. |
 

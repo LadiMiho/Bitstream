@@ -1,10 +1,12 @@
+using System.Net;
+using Bitstream.Hosting.Configuration;
 using Bitstream.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Bitstream.Api.Tests.Identity;
 
-/// <summary>Empty-grid placeholders, and the IIS setting that lets edits (PUT/PATCH) through.</summary>
+/// <summary>Empty-grid placeholders, the IIS setting that lets edits (PUT/PATCH) through, and the request size limit.</summary>
 public sealed class EmptyStateAndIisTests
 {
     private static async Task<HttpClient> SignedInAdminAsync(IdentityApiFactory factory)
@@ -78,5 +80,45 @@ public sealed class EmptyStateAndIisTests
 
         Assert.Contains("<remove name=\"WebDAVModule\" />", webConfig, StringComparison.Ordinal);
         Assert.Contains("<remove name=\"WebDAV\" />", webConfig, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Bitstream.Web")]
+    [InlineData("Bitstream.Api")]
+    public void IIS_refuses_request_bodies_over_5_MB(string project)
+    {
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "Bitstream.sln")))
+        {
+            root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("Repository root not found.");
+        }
+
+        var webConfig = File.ReadAllText(Path.Combine(root, "src", project, "web.config"));
+
+        Assert.Equal(5_242_880, RequestLimits.MaxRequestBodyBytes);
+        Assert.Contains(
+            $"<requestLimits maxAllowedContentLength=\"{RequestLimits.MaxRequestBodyBytes}\" />",
+            webConfig,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_application_refuses_a_body_over_5_MB_with_413()
+    {
+        await using var factory = new IdentityApiFactory();
+        using var client = factory.CreateClient();
+
+        using var tooLarge = new ByteArrayContent(new byte[RequestLimits.MaxRequestBodyBytes + 1]);
+        tooLarge.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+        using var refused = await client.PostAsync(new Uri("/Auth/Login", UriKind.Relative), tooLarge);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, refused.StatusCode);
+
+        // Just under the limit is let through to the endpoint, which then judges the content.
+        using var justUnder = new ByteArrayContent(new byte[RequestLimits.MaxRequestBodyBytes - 1]);
+        justUnder.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+        using var accepted = await client.PostAsync(new Uri("/Auth/Login", UriKind.Relative), justUnder);
+
+        Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, accepted.StatusCode);
     }
 }

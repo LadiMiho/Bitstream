@@ -163,8 +163,8 @@ after.
 ### Item 12 — Whether attachments are in scope for Release 1
 Does not block anything already built. There is no attachment column, no upload endpoint and no
 malware-scanning integration, because TRD §6.2 lists attachments as optional and this item asks
-whether they are in Release 1 at all. `web.config` carries a 30 MB request limit as a
-placeholder. If the answer is yes, this adds an entity, an endpoint and a scanning dependency —
+whether they are in Release 1 at all. Requests are limited to 5 MB (security requirement),
+in `web.config` and in the application. If the answer is yes, this adds an entity, an endpoint and a scanning dependency —
 worth knowing before the sprint that includes complaint ticket creation.
 
 ## Dependencies from §11.2 that behave like open items
