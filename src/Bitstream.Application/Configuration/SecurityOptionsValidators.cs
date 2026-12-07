@@ -16,16 +16,16 @@ public sealed class PasswordPolicyOptionsValidator : IValidateOptions<PasswordPo
 
         var failures = new List<string>();
 
-        if (options.MinLength < 12)
+        if (options.MinLength < 14)
         {
-            failures.Add($"Security:PasswordPolicy:MinLength must be at least 12 (TR-SEC-03). Configured: {options.MinLength}.");
+            failures.Add($"Security:PasswordPolicy:MinLength must be at least 14 (security requirement). Configured: {options.MinLength}.");
         }
 
-        if (options.MinCharacterClasses is < 3 or > 4)
+        if (options.MinCharacterClasses != 4)
         {
             failures.Add(
-                "Security:PasswordPolicy:MinCharacterClasses must be 3 or 4 — TR-SEC-03 requires at least " +
-                $"three of lowercase, uppercase, digit, symbol. Configured: {options.MinCharacterClasses}.");
+                "Security:PasswordPolicy:MinCharacterClasses must be 4 — every password needs a lowercase letter, " +
+                $"an uppercase letter, a digit and a symbol (security requirement). Configured: {options.MinCharacterClasses}.");
         }
 
         if (options.PasswordHistoryCount < 5)

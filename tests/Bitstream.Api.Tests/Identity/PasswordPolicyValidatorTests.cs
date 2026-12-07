@@ -29,17 +29,34 @@ public sealed class PasswordPolicyValidatorTests
     [Fact]
     public void Rejects_a_password_shorter_than_the_configured_minimum()
     {
-        var result = _validator.Validate("Ab1!Ab1!", []);
+        var result = _validator.Validate("Ab1!Ab1!Ab1!x", []);
 
         Assert.False(result.IsValid);
-        Assert.Contains(result.Violations, v => v.Contains("12 characters", StringComparison.Ordinal));
+        Assert.Contains(result.Violations, v => v.Contains("14 characters", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Rejects_a_long_password_without_a_symbol()
+    {
+        var result = _validator.Validate("Abcdefgh123456", []);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Violations, v => v.Contains("digits and symbols", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Accepts_a_14_character_password_with_all_four_classes()
+    {
+        var result = _validator.Validate("Qz7!mT2#wK9$pL", []);
+
+        Assert.True(result.IsValid);
     }
 
     [Fact]
     public void Rejects_a_password_with_fewer_than_the_configured_character_classes()
     {
-        // 12+ characters, lowercase only — one class.
-        var result = _validator.Validate("lowercaseonly", []);
+        // 14+ characters, lowercase only — one class.
+        var result = _validator.Validate("lowercaseonlypassword", []);
 
         Assert.False(result.IsValid);
         Assert.Contains(result.Violations, v => v.Contains("lowercase letters", StringComparison.Ordinal));

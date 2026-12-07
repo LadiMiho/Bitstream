@@ -153,7 +153,7 @@ public sealed class AdministrationServiceTests
         var exception = await Assert.ThrowsAsync<AdministrationValidationException>(() => service.CreateUserAsync(
             new CreateUserRequest(null, "Jane Doe", "jane@example.com", "+355691234567", "IspUser", "short")));
 
-        Assert.Contains(exception.Violations, v => v.Contains("12 characters", StringComparison.Ordinal));
+        Assert.Contains(exception.Violations, v => v.Contains("14 characters", StringComparison.Ordinal));
     }
 
     [Fact]

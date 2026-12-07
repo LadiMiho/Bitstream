@@ -25,18 +25,19 @@ public sealed class Argon2Options
 }
 
 /// <summary>
-/// Password policy, TR-SEC-03: minimum 12 characters, at least three character classes,
+/// Password policy, TR-SEC-03 as tightened by the security team's requirements: minimum 14
+/// characters, all four character classes,
 /// rejection against a common-password list, no reuse of the last 5 passwords.
 /// </summary>
 public sealed class PasswordPolicyOptions
 {
     public const string SectionName = "Security:PasswordPolicy";
 
-    /// <summary>TR-SEC-03 floor: 12.</summary>
-    public int MinLength { get; set; } = 12;
+    /// <summary>Floor: 14 (security requirement; TR-SEC-03 asked for 12).</summary>
+    public int MinLength { get; set; } = 14;
 
-    /// <summary>Counted from: lowercase, uppercase, digit, symbol. TR-SEC-03 floor: 3.</summary>
-    public int MinCharacterClasses { get; set; } = 3;
+    /// <summary>Counted from: lowercase, uppercase, digit, symbol. Required: all 4 (mandatory complexity).</summary>
+    public int MinCharacterClasses { get; set; } = 4;
 
     /// <summary>TR-SEC-03 floor: 5.</summary>
     public int PasswordHistoryCount { get; set; } = 5;

@@ -19,21 +19,36 @@ public sealed class PasswordPolicyOptionsValidatorTests
         Assert.True(_validator.Validate(null, new PasswordPolicyOptions()).Succeeded);
     }
 
-    [Fact]
-    public void Rejects_a_minimum_length_below_12()
+    [Theory]
+    [InlineData(8)]
+    [InlineData(12)]
+    [InlineData(13)]
+    public void Rejects_a_minimum_length_below_14(int minLength)
     {
-        var result = _validator.Validate(null, new PasswordPolicyOptions { MinLength = 8 });
+        var result = _validator.Validate(null, new PasswordPolicyOptions { MinLength = minLength });
 
         Assert.True(result.Failed);
-        Assert.Contains(result.Failures!, f => f.Contains("TR-SEC-03", StringComparison.Ordinal));
+        Assert.Contains(result.Failures!, f => f.Contains("at least 14", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Rejects_fewer_than_4_required_character_classes(int classes)
+    {
+        var result = _validator.Validate(null, new PasswordPolicyOptions { MinCharacterClasses = classes });
+
+        Assert.True(result.Failed);
     }
 
     [Fact]
-    public void Rejects_fewer_than_3_required_character_classes()
+    public void Accepts_the_default_policy_of_14_characters_and_4_classes()
     {
-        var result = _validator.Validate(null, new PasswordPolicyOptions { MinCharacterClasses = 2 });
+        var options = new PasswordPolicyOptions();
 
-        Assert.True(result.Failed);
+        Assert.Equal(14, options.MinLength);
+        Assert.Equal(4, options.MinCharacterClasses);
+        Assert.True(_validator.Validate(null, options).Succeeded);
     }
 
     [Fact]

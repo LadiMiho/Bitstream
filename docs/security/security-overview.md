@@ -1,6 +1,6 @@
 # Bitstream Portal — Security Overview
 
-Version 1.2 · November 2026 · Schema version 23 · Internal — confidential
+Version 1.3 · November 2026 · Schema version 23 · Internal — confidential
 
 ## Purpose and scope
 
@@ -30,8 +30,8 @@ Every user signs in with email, password and a one-time code; there is no way to
 | Control | Implementation | Setting |
 | --- | --- | --- |
 | Password storage | Argon2id hash per user (never reversible) | 19,456 KB memory, 2 iterations, parallelism 1 (OWASP minimum) |
-| Password length | Enforced on every set or change | At least 12 characters |
-| Password complexity | Character classes: lowercase, uppercase, digit, symbol | At least 3 of 4 |
+| Password length | Enforced on every set or change | At least 14 characters |
+| Password complexity | Character classes: lowercase, uppercase, digit, symbol | All 4 required |
 | Password reuse | Previous hashes kept in `sec.UserPasswordHistory` | Last 5 refused |
 | Common passwords | Built-in deny list, extendable in configuration | `Security:PasswordPolicy:AdditionalDeniedPasswords` |
 | Two-step verification | Required for every account (`TwoFactorEnabled = true` on creation) | Channel `Totp` (authenticator app); `EmailOtp` / `SmsOtp` supported |
@@ -39,7 +39,7 @@ Every user signs in with email, password and a one-time code; there is no way to
 | Account lockout | Identity lockout after failed password or code attempts | 5 attempts, then locked until an administrator unlocks |
 | Brute-force throttling | Rate limit on the sign-in endpoints | 20 requests per 60 s (see open items) |
 
-The policy floors are validated at start-up: a configuration weaker than 12 characters, 3 classes or 5 remembered passwords stops the application from starting.
+The policy floors are validated at start-up: a configuration weaker than 14 characters, 4 classes or 5 remembered passwords stops the application from starting.
 
 ### Remember me
 
@@ -197,7 +197,7 @@ These settings decide whether the controls above are in force on a given server;
 - [ ] `DataProtection:CertificateThumbprint` points to a certificate installed on both servers, so the key ring is encrypted at rest.
 - [ ] The database service account has exactly the rights in `0008_permissions.sql` and `0032_identity_permissions.sql` (no `db_owner`, no other role).
 - [ ] `Integration:Email:RedirectAllMailTo` is empty in production and `LogPayloads` is `false`.
-- [ ] Security policy values are as approved: idle 30 min, absolute 12 h, password 12 chars / 3 classes / history 5, lockout 5 attempts, 2FA channel.
+- [ ] Security policy values are as approved: idle 30 min, absolute 12 h, password 14 chars / 4 classes / history 5, lockout 5 attempts, 2FA channel.
 - [ ] Log folders are readable only by administrators and included in the backup and retention plan.
 - [ ] The inbound API (`/api/v1/...`) is reachable only from CRM's network, and `/health/*` only from monitoring.
 

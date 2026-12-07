@@ -33,9 +33,10 @@ public sealed class PasswordPolicyValidator : IPasswordPolicyValidator
 
         if (classCount < options.MinCharacterClasses)
         {
-            violations.Add(
-                $"Password must contain at least {options.MinCharacterClasses} of the following: " +
-                "lowercase letters, uppercase letters, digits, symbols.");
+            violations.Add(options.MinCharacterClasses >= 4
+                ? "Password must contain lowercase letters, uppercase letters, digits and symbols."
+                : $"Password must contain at least {options.MinCharacterClasses} of the following: " +
+                  "lowercase letters, uppercase letters, digits, symbols.");
         }
 
         if (CommonPasswordList.Default.Contains(candidatePassword) ||
