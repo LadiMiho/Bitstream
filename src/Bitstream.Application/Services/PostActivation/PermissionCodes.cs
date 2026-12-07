@@ -10,6 +10,9 @@ public static class PostActivationPermissionCodes
 
     public const string TicketReadAll = "ticket.read.all";
 
+    /// <summary>Export post-activation requests to Excel — only those the caller may read.</summary>
+    public const string PostActivationExport = "postactivation.export";
+
     public const string TicketCommentCreate = "ticket.comment.create";
 
     public const string TicketClosureDecide = "ticket.closure.decide";

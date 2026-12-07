@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bitstream.Application.Abstractions.Persistence;
 using Bitstream.Application.Configuration;
 using Bitstream.Application.Services.Audit;
@@ -69,16 +70,23 @@ public sealed class AccessManagementController : Controller
 
     [HttpGet("AuditLog/{auditId:long}/ViewDrawer")]
     [RequirePermission(PermissionCodes.AuditRead)]
-    public async Task<IActionResult> AuditEntryDrawer(long auditId, CancellationToken cancellationToken)
+    public async Task<IActionResult> AuditEntryDrawer(long auditId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var row = await _auditLogService.GetAsync(auditId, cancellationToken).ConfigureAwait(false);
 
-        return row is null ? NotFound() : PartialView("_AuditEntryDrawer", row);
+        if (row is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync("AuditLog", auditId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return PartialView("_AuditEntryDrawer", row);
     }
 
     /// <summary>Every entry matching the current search and filters — all pages — as an Excel workbook. The export is itself audited.</summary>
     [HttpGet("AuditLog/Export")]
-    [RequirePermission(PermissionCodes.AuditRead)]
+    [RequirePermission(PermissionCodes.AuditExport)]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
     public async Task<IActionResult> ExportAuditLog([FromQuery] AuditLogSearchQuery query, CancellationToken cancellationToken)
     {

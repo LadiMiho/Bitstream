@@ -33,6 +33,9 @@ public static class PermissionCodes
 
     public const string AuditRead = "audit.read";
 
+    /// <summary>Export the audit log to Excel.</summary>
+    public const string AuditExport = "audit.export";
+
     /// <summary>Choose which request status changes notify ISP users and service desk users (Notification settings).</summary>
     public const string NotificationManage = "notification.manage";
 }

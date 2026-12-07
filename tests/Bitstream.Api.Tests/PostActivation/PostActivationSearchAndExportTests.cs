@@ -28,8 +28,8 @@ public sealed class PostActivationSearchAndExportTests
         await using var scope = factory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BitstreamDbContext>();
 
-        var adminRole = await IdentitySeeder.AddRoleAsync(db, "Administrator", "ticket.read.all");
-        var ispRole = await IdentitySeeder.AddRoleAsync(db, "IspUser", "ticket.read.own");
+        var adminRole = await IdentitySeeder.AddRoleAsync(db, "Administrator", "ticket.read.all", "postactivation.export");
+        var ispRole = await IdentitySeeder.AddRoleAsync(db, "IspUser", "ticket.read.own", "postactivation.export");
         var tring = await IdentitySeeder.AddIspAsync(db, "Tring", "L00000601", "TRING");
         var abc = await IdentitySeeder.AddIspAsync(db, "Abc", "L00000602", "ABC");
         await IdentitySeeder.AddUserAsync(db, adminRole, ispId: null, AdminEmail);

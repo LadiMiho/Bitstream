@@ -1,5 +1,7 @@
+using System.Globalization;
 using Bitstream.Application.Identity.Entities;
 using Bitstream.Application.Services;
+using Bitstream.Application.Services.Audit;
 using Bitstream.Application.Services.Identity;
 using Bitstream.Domain.Entities;
 using Bitstream.Domain.Enums;
@@ -60,7 +62,7 @@ public sealed class UsersController : Controller
 
     [HttpGet("{userId:long}/EditDrawer")]
     [RequirePermission(PermissionCodes.UserUpdate)]
-    public async Task<IActionResult> EditDrawer(long userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> EditDrawer(long userId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var user = await _administrationService.GetUserAsync(userId, cancellationToken).ConfigureAwait(false);
 
@@ -68,6 +70,8 @@ public sealed class UsersController : Controller
         {
             return NotFound();
         }
+
+        await auditor.RecordViewAsync("User", userId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
 
         ViewBag.Roles = Roles;
         ViewBag.Isps = await GetIspsForDropdownAsync(cancellationToken).ConfigureAwait(false);
@@ -85,11 +89,18 @@ public sealed class UsersController : Controller
 
     [HttpGet("{userId:long}/ViewDrawer")]
     [RequireSession]
-    public async Task<IActionResult> ViewDrawer(long userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ViewDrawer(long userId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var user = await _administrationService.GetUserAsync(userId, cancellationToken).ConfigureAwait(false);
 
-        return user is null ? NotFound() : PartialView("_ViewDrawer", user);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync("User", userId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return PartialView("_ViewDrawer", user);
     }
 
     [HttpGet("{userId:long}/ChangePasswordDrawer")]
@@ -144,11 +155,18 @@ public sealed class UsersController : Controller
     [HttpGet("{userId:long}")]
     [Authorize]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
-    public async Task<IActionResult> Get(long userId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Get(long userId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var user = await _administrationService.GetUserAsync(userId, cancellationToken).ConfigureAwait(false);
 
-        return user is null ? NotFound() : Ok(await ToResponseAsync(user).ConfigureAwait(false));
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync("User", userId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return Ok(await ToResponseAsync(user).ConfigureAwait(false));
     }
 
     [HttpPut("{userId:long}")]

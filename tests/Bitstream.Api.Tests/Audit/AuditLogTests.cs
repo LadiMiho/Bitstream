@@ -28,7 +28,7 @@ public sealed class AuditLogTests
         await using var scope = factory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BitstreamDbContext>();
 
-        var auditorRole = await IdentitySeeder.AddRoleAsync(db, "Auditor", "audit.read");
+        var auditorRole = await IdentitySeeder.AddRoleAsync(db, "Auditor", "audit.read", "audit.export");
         var viewerRole = await IdentitySeeder.AddRoleAsync(db, "Viewer", "activation.read.all");
         var auditor = await IdentitySeeder.AddUserAsync(db, auditorRole, ispId: null, AuditorEmail);
         await IdentitySeeder.AddUserAsync(db, viewerRole, ispId: null, ViewerEmail);

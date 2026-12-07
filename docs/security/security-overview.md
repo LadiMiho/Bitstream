@@ -1,6 +1,6 @@
 # Bitstream Portal — Security Overview
 
-Version 1.5 · November 2026 · Schema version 23 · Internal — confidential
+Version 1.6 · November 2026 · Schema version 23 · Internal — confidential
 
 ## Purpose and scope
 
@@ -79,7 +79,7 @@ Every screen and every JSON endpoint checks permissions on the server; the brows
 | IspUser | Own ISP only | Submit and read own requests, confirm activated lines, raise post-activation tickets |
 | Auditor | All ISPs, read | Audit log and read-only request access |
 
-Permissions are fine-grained codes (for example `activation.read.all`, `user.lock`, `audit.read`) held in `sec.Permission` and granted per role in `sec.RolePermission`. They are loaded into the user's claims on every request.
+Permissions are fine-grained codes (for example `activation.read.all`, `user.lock`, `audit.read`) held in `sec.Permission` and granted per role in `sec.RolePermission`. They are loaded into the user's claims on every request. Exporting a list to Excel needs its own permission (activation.export, postactivation.export, audit.export, script 0033), so it can be withdrawn from a role; an export only ever contains what the user may already see.
 
 ### ISP data isolation
 
@@ -167,7 +167,7 @@ Script `0032_identity_permissions.sql` covers what 0008 left out: the ASP.NET Co
 
 Every change — by a person or by the system — is written to `sec.AuditLog` with who, when, from which IP, the record, the values before and after, and a correlation ID; entries cannot be changed or deleted.
 
-**What is recorded:** sign-ins and sign-outs, ISP and user changes (create, edit, lock, unlock, password set), catalogue and notification-rule changes, every request submission and status change, every CRM result, and the security events below.
+**What is recorded:** sign-ins and sign-outs, ISP and user changes (create, edit, lock, unlock, password set), catalogue and notification-rule changes, every request submission and status change, every CRM result, every export, every time someone opens a single record (activation or post-activation request, ticket, user, ISP, audit entry: action ….Viewed), and the security events below. List searches are in the request log, not the audit log.
 
 | Security event | Raised when |
 | --- | --- |

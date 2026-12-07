@@ -1,4 +1,6 @@
+using System.Globalization;
 using Bitstream.Application.Services;
+using Bitstream.Application.Services.Audit;
 using Bitstream.Application.Services.Identity;
 using Bitstream.Domain.Entities;
 using Bitstream.Domain.Enums;
@@ -45,20 +47,34 @@ public sealed class IspsController : Controller
 
     [HttpGet("{ispId:long}/EditDrawer")]
     [RequirePermission(PermissionCodes.IspUpdate)]
-    public async Task<IActionResult> EditDrawer(long ispId, CancellationToken cancellationToken)
+    public async Task<IActionResult> EditDrawer(long ispId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var isp = await _administrationService.GetIspAsync(ispId, cancellationToken).ConfigureAwait(false);
 
-        return isp is null ? NotFound() : PartialView("_EditDrawer", isp);
+        if (isp is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync("Isp", ispId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return PartialView("_EditDrawer", isp);
     }
 
     [HttpGet("{ispId:long}/ViewDrawer")]
     [RequireSession]
-    public async Task<IActionResult> ViewDrawer(long ispId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ViewDrawer(long ispId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var isp = await _administrationService.GetIspAsync(ispId, cancellationToken).ConfigureAwait(false);
 
-        return isp is null ? NotFound() : PartialView("_ViewDrawer", isp);
+        if (isp is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync("Isp", ispId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return PartialView("_ViewDrawer", isp);
     }
 
     // --- JSON support endpoints for the page above (isp-admin.js) --------------------------
@@ -107,13 +123,20 @@ public sealed class IspsController : Controller
     [HttpGet("{ispId:long}")]
     [Authorize]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
-    public async Task<IActionResult> Get(long ispId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Get(long ispId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var isp = await _administrationService.GetIspAsync(ispId, cancellationToken).ConfigureAwait(false);
 
         // Not found and forbidden are the same response on purpose (TR-SEC-19): the service has
         // already decided, from identity alone, whether this ispId is one the caller may see.
-        return isp is null ? NotFound() : Ok(ToResponse(isp));
+        if (isp is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync("Isp", ispId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return Ok(ToResponse(isp));
     }
 
     [HttpPut("{ispId:long}")]

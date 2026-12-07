@@ -16,6 +16,9 @@ public static class ActivationPermissionCodes
     /// <summary>Read activation requests of any ISP.</summary>
     public const string ActivationReadAll = "activation.read.all";
 
+    /// <summary>Export activation requests to Excel — only those the caller may read.</summary>
+    public const string ActivationExport = "activation.export";
+
     /// <summary>Record the manual GIS verification outcome (TR-ACT-12 to TR-ACT-19).</summary>
     public const string ActivationGisRecord = "activation.gis.record";
 

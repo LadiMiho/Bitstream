@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bitstream.Application.Abstractions.Persistence;
 using Bitstream.Application.Configuration;
 using Bitstream.Application.Services.Activation;
+using Bitstream.Application.Services.Audit;
 using Bitstream.Application.Services.PostActivation;
 using Bitstream.Domain.Entities;
 using Bitstream.Hosting.Configuration;
@@ -66,7 +67,7 @@ public sealed class PostActivationController : Controller
     /// on screen — as an Excel workbook. Same ownership rule as <see cref="Search"/>.
     /// </summary>
     [HttpGet("Export")]
-    [Authorize]
+    [RequirePermission(PostActivationPermissionCodes.PostActivationExport)]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
     public async Task<IActionResult> Export([FromQuery] PostActivationSearchQuery query, CancellationToken cancellationToken)
     {
@@ -110,7 +111,7 @@ public sealed class PostActivationController : Controller
 
     [HttpGet("Requests/{publicId}/ViewDrawer")]
     [RequireSession]
-    public async Task<IActionResult> ViewDrawer(string publicId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ViewDrawer(string publicId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var details = await _service.GetAsync(publicId, cancellationToken).ConfigureAwait(false);
 
@@ -118,6 +119,8 @@ public sealed class PostActivationController : Controller
         {
             return NotFound();
         }
+
+        await auditor.RecordViewAsync("PostActivationRequest", details.Request.PublicId, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         ViewBag.ShowRawData = User.HasClaim(BitstreamClaimTypes.Permission, ActivationPermissionCodes.ActivationReadAll);
 

@@ -35,11 +35,12 @@ public sealed class ActivationHistoryReader : IActivationHistoryReader
             .ConfigureAwait(false);
 
         // Only what a signed-in user did: CRM-driven and system changes have no actor and are
-        // already on the timeline as the message that caused them.
+        // already on the timeline as the message that caused them. Someone merely opening the
+        // request (ActivationRequest.Viewed) is in the audit log, not on the request's timeline.
         var entityId = request.RequestId.ToString(CultureInfo.InvariantCulture);
         var audit = await _dbContext.AuditLog
             .AsNoTracking()
-            .Where(a => a.EntityType == EntityType && a.EntityId == entityId && a.ActorUserId != null && a.ActionCode.StartsWith("ActivationRequest."))
+            .Where(a => a.EntityType == EntityType && a.EntityId == entityId && a.ActorUserId != null && a.ActionCode.StartsWith("ActivationRequest.") && a.ActionCode != "ActivationRequest.Viewed")
             .OrderBy(a => a.Timestamp)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

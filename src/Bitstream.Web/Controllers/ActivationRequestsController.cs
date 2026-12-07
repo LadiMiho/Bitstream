@@ -1,7 +1,9 @@
+using System.Globalization;
 using Bitstream.Application.Abstractions.Persistence;
 using Bitstream.Application.Configuration;
 using Bitstream.Application.Services;
 using Bitstream.Application.Services.Activation;
+using Bitstream.Application.Services.Audit;
 using Bitstream.Domain.Entities;
 using Bitstream.Domain.Enums;
 using Bitstream.Hosting.Configuration;
@@ -99,7 +101,7 @@ public sealed class ActivationRequestsController : Controller
 
     [HttpGet("{publicId}/ViewDrawer")]
     [RequireSession]
-    public async Task<IActionResult> ViewDrawer(string publicId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ViewDrawer(string publicId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         // The main details, then the timeline of everything exchanged with CRM and every portal
         // user's action. Raw payloads only for activation.read.all.
@@ -109,6 +111,9 @@ public sealed class ActivationRequestsController : Controller
         {
             return NotFound();
         }
+
+        await auditor.RecordViewAsync(
+            "ActivationRequest", found.Request.RequestId.ToString(CultureInfo.InvariantCulture), found.Request.PublicId, cancellationToken).ConfigureAwait(false);
 
         var showRaw = User.HasClaim(BitstreamClaimTypes.Permission, ActivationPermissionCodes.ActivationReadAll);
 
@@ -188,7 +193,7 @@ public sealed class ActivationRequestsController : Controller
     /// on screen — as an Excel workbook. Same ownership rule as <see cref="Search"/>.
     /// </summary>
     [HttpGet("Export")]
-    [Authorize]
+    [RequirePermission(ActivationPermissionCodes.ActivationExport)]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
     public async Task<IActionResult> Export([FromQuery] ActivationSearchQuery query, CancellationToken cancellationToken)
     {
@@ -266,12 +271,20 @@ public sealed class ActivationRequestsController : Controller
     [HttpGet("{publicId}")]
     [Authorize]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
-    public async Task<IActionResult> Get(string publicId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Get(string publicId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var activationRequest = await _activationRequestService.GetByPublicIdAsync(publicId, cancellationToken).ConfigureAwait(false);
 
         // Not found and forbidden are the same response on purpose (TR-SEC-19).
-        return activationRequest is null ? NotFound() : Ok(ToResponse(activationRequest));
+        if (activationRequest is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync(
+            "ActivationRequest", activationRequest.RequestId.ToString(CultureInfo.InvariantCulture), activationRequest.PublicId, cancellationToken).ConfigureAwait(false);
+
+        return Ok(ToResponse(activationRequest));
     }
 
     [HttpPatch("{requestId:long}/gis-outcome")]

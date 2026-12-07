@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<Services.PostActivation.ISupportClassificationService, Services.PostActivation.SupportClassificationService>();
         services.AddScoped<Services.PostActivation.IPostActivationRequestService, Services.PostActivation.PostActivationRequestService>();
         services.AddScoped<Services.Audit.IAuditLogService, Services.Audit.AuditLogService>();
+        services.AddScoped<Services.Audit.IDataAccessAuditor, Services.Audit.DataAccessAuditor>();
         services.AddScoped<Services.Notifications.IUserNotificationService, Services.Notifications.UserNotificationService>();
         services.AddSingleton<Services.Notifications.EmailNotificationDispatcher>();
 

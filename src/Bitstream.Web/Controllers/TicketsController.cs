@@ -1,4 +1,6 @@
+using System.Globalization;
 using Bitstream.Application.Services;
+using Bitstream.Application.Services.Audit;
 using Bitstream.Application.Services.PostActivation;
 using Bitstream.Domain.Entities;
 using Bitstream.Domain.Enums;
@@ -78,21 +80,30 @@ public sealed class TicketsController : Controller
     [HttpGet("{publicId}")]
     [Authorize]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
-    public async Task<IActionResult> Get(string publicId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Get(string publicId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         var ticket = await _ticketService.GetByPublicIdAsync(publicId, cancellationToken).ConfigureAwait(false);
 
-        return ticket is null ? NotFound() : Ok(ToResponse(ticket));
+        if (ticket is null)
+        {
+            return NotFound();
+        }
+
+        await auditor.RecordViewAsync(
+            "ComplaintTicket", ticket.TicketId.ToString(CultureInfo.InvariantCulture), ticket.PublicId, cancellationToken).ConfigureAwait(false);
+
+        return Ok(ToResponse(ticket));
     }
 
     [HttpGet("{ticketId:long}/comments")]
     [Authorize]
     [EnableRateLimiting(RateLimitPolicies.Administration)]
-    public async Task<IActionResult> GetComments(long ticketId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetComments(long ticketId, [FromServices] IDataAccessAuditor auditor, CancellationToken cancellationToken)
     {
         try
         {
             var comments = await _ticketService.GetCommentsAsync(ticketId, cancellationToken).ConfigureAwait(false);
+            await auditor.RecordViewAsync("ComplaintTicket", ticketId.ToString(CultureInfo.InvariantCulture), cancellationToken: cancellationToken).ConfigureAwait(false);
             return Ok(comments.Select(ToResponse));
         }
         catch (ComplaintTicketNotFoundException)

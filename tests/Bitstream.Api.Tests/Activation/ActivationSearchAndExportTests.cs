@@ -27,8 +27,8 @@ public sealed class ActivationSearchAndExportTests
         await using var scope = factory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BitstreamDbContext>();
 
-        var adminRole = await IdentitySeeder.AddRoleAsync(db, "Administrator", "activation.read.all");
-        var ispRole = await IdentitySeeder.AddRoleAsync(db, "IspUser", "activation.read.own");
+        var adminRole = await IdentitySeeder.AddRoleAsync(db, "Administrator", "activation.read.all", "activation.export");
+        var ispRole = await IdentitySeeder.AddRoleAsync(db, "IspUser", "activation.read.own", "activation.export");
         var alpha = await IdentitySeeder.AddIspAsync(db, "Alpha", "L00000401");
         var beta = await IdentitySeeder.AddIspAsync(db, "Beta", "L00000402");
         await IdentitySeeder.AddUserAsync(db, adminRole, ispId: null, AdminEmail);
@@ -177,5 +177,71 @@ public sealed class ActivationSearchAndExportTests
 
         using var reader = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open());
         return await reader.ReadToEndAsync();
+    }
+
+    [Fact]
+    public async Task Without_the_export_permission_there_is_no_export_button_and_the_export_is_refused()
+    {
+        await using var factory = new IdentityApiFactory();
+        await SeedAsync(factory);
+        const string email = "no-export@example.com";
+
+        await using (var scope = factory.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<BitstreamDbContext>();
+            var readerRole = await IdentitySeeder.AddRoleAsync(db, "Reader", "activation.read.all");
+            await IdentitySeeder.AddUserAsync(db, readerRole, ispId: null, email);
+        }
+
+        using var reader = await SignInAsync(factory, email);
+
+        var page = await reader.GetStringAsync(new Uri("/ActivationRequests", UriKind.Relative));
+        Assert.DoesNotContain("id=\"activation-export-button\"", page, StringComparison.Ordinal);
+
+        using var export = await reader.GetAsync(new Uri("/ActivationRequests/Export", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.Forbidden, export.StatusCode);
+
+        // Searching is still allowed: only the export needs the permission.
+        Assert.Equal(["ALPHA_1", "ALPHA_2", "BETA_1"], await SearchAsync(reader, ""));
+    }
+
+    [Fact]
+    public async Task Opening_a_request_is_written_to_the_audit_log_but_not_to_the_requests_timeline()
+    {
+        await using var factory = new IdentityApiFactory();
+        await SeedAsync(factory);
+        using var admin = await SignInAsync(factory, AdminEmail);
+
+        using (var json = await admin.GetAsync(new Uri("/ActivationRequests/ALPHA_2", UriKind.Relative)))
+        {
+            Assert.Equal(HttpStatusCode.OK, json.StatusCode);
+        }
+
+        // Opened again after the first view was recorded: the view is not on the timeline.
+        using (var drawer = await admin.GetAsync(new Uri("/ActivationRequests/ALPHA_2/ViewDrawer", UriKind.Relative)))
+        {
+            Assert.Equal(HttpStatusCode.OK, drawer.StatusCode);
+            Assert.DoesNotContain("Viewed", await drawer.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        // An unknown request is not found, and nothing is recorded for it.
+        using (var missing = await admin.GetAsync(new Uri("/ActivationRequests/NOPE_1/ViewDrawer", UriKind.Relative)))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        }
+
+        await using var scope = factory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<BitstreamDbContext>();
+        var request = db.ActivationRequests.Single(r => r.PublicId == "ALPHA_2");
+        var views = db.AuditLog.Where(a => a.ActionCode == "ActivationRequest.Viewed").ToList();
+
+        Assert.Equal(2, views.Count);
+        Assert.All(views, entry =>
+        {
+            Assert.Equal("ActivationRequest", entry.EntityType);
+            Assert.Equal(request.RequestId.ToString(System.Globalization.CultureInfo.InvariantCulture), entry.EntityId);
+            Assert.NotNull(entry.ActorUserId);
+            Assert.Contains("ALPHA_2", entry.NewValue, StringComparison.Ordinal);
+        });
     }
 }
