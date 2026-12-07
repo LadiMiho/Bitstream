@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Bitstream.Application.Abstractions.Configuration;
+using Bitstream.Hosting.Security;
 using Microsoft.Extensions.Options;
 
 namespace Bitstream.Api.Security;
@@ -69,6 +70,7 @@ public sealed class CrmApiKeyEndpointFilter : IEndpointFilter
             || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(provided), Encoding.UTF8.GetBytes(expected)))
         {
             _logger.LogWarning("CRM inbound call rejected: missing or invalid {Header}.", options.ApiKeyHeader);
+            await SecurityEventRecorder.InvalidApiKeyAsync(httpContext, httpContext.RequestAborted).ConfigureAwait(false);
             return Unauthorized($"Missing or invalid {options.ApiKeyHeader} header.");
         }
 

@@ -7,6 +7,7 @@ using Bitstream.Hosting.Configuration;
 using Bitstream.Hosting.Endpoints;
 using Bitstream.Hosting.Logging;
 using Bitstream.Hosting.Middleware;
+using Bitstream.Hosting.Security;
 using Bitstream.Infrastructure.Integration;
 using Bitstream.Infrastructure.Persistence;
 using Bitstream.Web;
@@ -37,6 +38,9 @@ builder.AddBitstreamFileLogging("bitstream-web");
 
 // Oversized requests are refused with 413 (5 MB; see RequestLimits).
 builder.AddBitstreamRequestLimits();
+
+// Refused requests are recorded for the security alerts, at most once a minute per user or address.
+SecurityEventThrottle.AddBitstreamSecurityEventRecording(builder.Services);
 
 // --- Composition root ------------------------------------------------------------------
 builder.Services.AddBitstreamApplication(builder.Configuration);
@@ -222,6 +226,10 @@ builder.Services.AddRateLimiter(options =>
     });
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Recorded for the security alerts (SecurityAlertService, rule RateLimited).
+    options.OnRejected = (context, cancellationToken) =>
+        new ValueTask(SecurityEventRecorder.RateLimitedAsync(context.HttpContext, cancellationToken));
 });
 
 // TR-ARC-05: each layer contributes the checks for the dependencies it owns.

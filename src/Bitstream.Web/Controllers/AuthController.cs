@@ -220,10 +220,9 @@ public sealed class AuthController : Controller
                 "Security.Login.Failed", "User", user.Id.ToString(CultureInfo.InvariantCulture), null,
                 "{\"reason\":\"InvalidPassword\",\"locked\":true}", cancellationToken).ConfigureAwait(false);
 
-            // TR-SEC-06: "an alert raised to the Administrator." The notification subsystem
-            // (TRD 8) is not built yet — see docs/open-items.md — so the alert is a structured,
-            // Warning-level log entry, which TR-NFR-16's centralised logging and alerting picks
-            // up in the meantime.
+            // TR-SEC-06: "an alert raised to the Administrator." The lockout is audited below
+            // (Security.Account.AutoLocked); SecurityAlertService alerts every administrator when
+            // lockouts pile up (Security:Alerts:Lockouts). This warning is for the log collector.
             logger.LogWarning("Account {UserId} locked after too many consecutive failed login attempts.", user.Id);
 
             await auditWriter.WriteAsync(

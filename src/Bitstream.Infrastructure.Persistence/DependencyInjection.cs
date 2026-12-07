@@ -157,6 +157,7 @@ public static class DependencyInjection
         services.AddScoped<IActivationHistoryReader, ActivationHistoryReader>();
         services.AddScoped<IDashboardQueries, DashboardQueries>();
         services.AddScoped<IAuditLogQueries, AuditLogQueries>();
+        services.AddScoped<ISecurityAlertStore, SecurityAlertStore>();
         services.AddScoped<ISupportClassificationRepository, SupportClassificationRepository>();
         services.AddScoped<IPostActivationRequestRepository, PostActivationRequestRepository>();
         services.AddScoped<IActivationCatalogueRepository, ActivationCatalogueRepository>();

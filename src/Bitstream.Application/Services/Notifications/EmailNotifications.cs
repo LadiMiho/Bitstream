@@ -146,7 +146,7 @@ public static partial class EmailNotificationRenderer
 
         if (!string.IsNullOrWhiteSpace(link))
         {
-            text.Append("\n\nOpen the request: ").Append(link);
+            text.Append("\n\n").Append(Value(values, "LinkText") ?? "Open the request").Append(": ").Append(link);
         }
 
         text.Append("\n\n—\n").Append(Footer);
@@ -182,7 +182,7 @@ public static partial class EmailNotificationRenderer
             ? string.Empty
             : "<tr><td style=\"padding:4px 28px 28px 28px;\">" +
               $"<a href=\"{WebUtility.HtmlEncode(link)}\" style=\"display:inline-block;background:#66318E;color:#ffffff;text-decoration:none;" +
-              "font-weight:600;font-size:14px;padding:10px 20px;border-radius:6px;\">Open request</a></td></tr>";
+              $"font-weight:600;font-size:14px;padding:10px 20px;border-radius:6px;\">{WebUtility.HtmlEncode(Value(values, "LinkText") ?? "Open request")}</a></td></tr>";
 
         return
             "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +

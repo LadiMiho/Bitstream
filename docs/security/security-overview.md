@@ -1,6 +1,6 @@
 # Bitstream Portal — Security Overview
 
-Version 1.6 · November 2026 · Schema version 23 · Internal — confidential
+Version 1.7 · November 2026 · Schema version 23 · Internal — confidential
 
 ## Purpose and scope
 
@@ -182,6 +182,8 @@ Every change — by a person or by the system — is written to `sec.AuditLog` w
 
 **Review:** administrators search and filter the log by user, record type, action and date range, open each entry, and export to Excel (Access Management › Audit Logs).
 
+**Security alerts:** a job on the API host checks the audit log every minute for unusual activity and alerts every active administrator, in the notification bell and by email; each alert is also written to the audit log (`Security.Alert.*`) and logged as a warning with event id 9100 for a log collector or SIEM. The rules and their default thresholds, all changeable in `Security:Alerts` without a code change: 20 failed sign-ins across all accounts in 10 minutes; failed sign-ins on 5 different accounts from one IP address in 10 minutes; 3 lockouts in 10 minutes; 3 attempts by one user on other ISPs' records in 10 minutes; 200 records opened by one user in an hour; 10 exports by one user in a day; one user or address refused for too many requests in 5 different minutes within 10 minutes; any call to the CRM interface with a wrong API key. After an alert, the same rule for the same user or address stays quiet for an hour (`Cooldown`). Forwarding the logs to the SIEM is an infrastructure task.
+
 **Operational logs:** both hosts write structured file logs, one entry per request with status, duration and correlation ID; the same ID is passed to CRM calls and returned in error responses.
 
 **Health:** `/health/live` and `/health/ready` report the database, schema version and integration status for monitoring; they do not require sign-in.
@@ -197,6 +199,7 @@ These settings decide whether the controls above are in force on a given server;
 - [ ] `DataProtection:CertificateThumbprint` points to a certificate installed on both servers, so the key ring is encrypted at rest.
 - [ ] The database service account has exactly the rights in `0008_permissions.sql` and `0032_identity_permissions.sql` (no `db_owner`, no other role).
 - [ ] `Integration:Email:RedirectAllMailTo` is empty in production and `LogPayloads` is `false`.
+- [ ] Security alerts: `Security:Alerts:Enabled` is `true` and the thresholds are as approved; every administrator has a valid email address; `Notifications:Email:Enabled` is `true` and `PortalBaseUrl` is set so the alert emails link to the portal.
 - [ ] Security policy values are as approved: idle 30 min (administrators 15 min), absolute 8 h, password 14 chars / 4 classes / history 5, lockout 5 attempts, 2FA channel.
 - [ ] Log folders are readable only by administrators and included in the backup and retention plan.
 - [ ] The inbound API (`/api/v1/...`) is reachable only from CRM's network, and `/health/*` only from monitoring.

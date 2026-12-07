@@ -392,6 +392,13 @@ function init() {
 
   initFilters();
   search();
+
+  // Arrived from a security alert (bell or email): show that alert's audit entry.
+  const entryToOpen = new URLSearchParams(window.location.search).get('open');
+  if (entryToOpen && /^\d+$/.test(entryToOpen)) {
+    window.history.replaceState(null, '', window.location.pathname);
+    openView(entryToOpen);
+  }
 }
 
 init();

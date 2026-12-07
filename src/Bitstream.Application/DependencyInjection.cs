@@ -92,6 +92,7 @@ public static class DependencyInjection
         services.AddScoped<Services.PostActivation.IPostActivationRequestService, Services.PostActivation.PostActivationRequestService>();
         services.AddScoped<Services.Audit.IAuditLogService, Services.Audit.AuditLogService>();
         services.AddScoped<Services.Audit.IDataAccessAuditor, Services.Audit.DataAccessAuditor>();
+        services.AddScoped<Services.Security.ISecurityAlertService, Services.Security.SecurityAlertService>();
         services.AddScoped<Services.Notifications.IUserNotificationService, Services.Notifications.UserNotificationService>();
         services.AddSingleton<Services.Notifications.EmailNotificationDispatcher>();
 
@@ -106,6 +107,9 @@ public static class DependencyInjection
         services.AddOptions<Services.Notifications.EmailNotificationOptions>()
             .Bind(configuration.GetSection(Services.Notifications.EmailNotificationOptions.SectionName));
         services.AddSingleton<IValidateOptions<Services.Notifications.EmailNotificationOptions>, Services.Notifications.EmailNotificationOptionsValidator>();
+        services.AddOptions<Services.Security.SecurityAlertOptions>()
+            .Bind(configuration.GetSection(Services.Security.SecurityAlertOptions.SectionName));
+        services.AddSingleton<IValidateOptions<Services.Security.SecurityAlertOptions>, Services.Security.SecurityAlertOptionsValidator>();
 
         // Registered as its own singleton, not only as IHostedService, so a test can resolve it
         // directly and call DispatchBatchAsync deterministically instead of racing the poll timer.
@@ -131,7 +135,8 @@ public static class DependencyInjection
 
     /// <summary>
     /// Starts the recurring background work: the outbox dispatcher (TR-ARC-03), the BI
-    /// active-lines sync (TR-PAS-03) and the auto-confirmation sweep (TR-PAS-21).
+    /// active-lines sync (TR-PAS-03), the auto-confirmation sweep (TR-PAS-21), the notification
+    /// emails and the security alert check (SecurityAlertScheduler).
     /// <para>
     /// <b>Exactly one host may call this.</b> These jobs are not idempotent with respect to
     /// each other running twice at the same moment: two dispatchers would each claim and send
@@ -155,6 +160,7 @@ public static class DependencyInjection
         services.AddHostedService<ActiveLineSyncScheduler>();
         services.AddHostedService<AutoConfirmationSweepScheduler>();
         services.AddHostedService(provider => provider.GetRequiredService<Services.Notifications.EmailNotificationDispatcher>());
+        services.AddHostedService<Services.Security.SecurityAlertScheduler>();
 
         return services;
     }
@@ -175,6 +181,7 @@ public static class DependencyInjection
         typeof(SessionOptions),
         typeof(LockoutOptions),
         typeof(OutboxDispatcherOptions),
-        typeof(Services.Notifications.EmailNotificationOptions)
+        typeof(Services.Notifications.EmailNotificationOptions),
+        typeof(Services.Security.SecurityAlertOptions)
     ];
 }
