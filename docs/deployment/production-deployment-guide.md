@@ -4,7 +4,9 @@ This guide takes the Bitstream Portal from a tagged build to a running, verified
 environment, and covers routine upgrades, rollback and day-to-day operation. It is written for
 the people who do the deployment: the Windows/IIS administrator and the DBA. Every command here
 has a script behind it in `deploy/` or `db/`; production is never configured by hand
-(TR-ARC-08).
+(TR-ARC-08). Each site also has a guide of its own, with the settings you may change later and
+more checks: `web-deployment-guide.md` (the portal and the database) and `api-deployment-guide.md`
+(the CRM interface and background workers).
 
 > **Production runs as `Production`, never as `Development`.** In Development the portal applies
 > database scripts and seeds an administrator at start-up, which must never happen on its own in
@@ -234,7 +236,7 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 $env:Database__DevelopmentAutoMigrate = 'true'
 $env:ConnectionStrings__BitstreamDb = 'Server=SQLPROD01;Database=BitstreamPortal;Trusted_Connection=True;Encrypt=True;MultipleActiveResultSets=True'
 $env:Development__AdminEmail = 'wholesale.admin@one.al'
-$env:Development__AdminPassword = '<a strong one-time password, 12+ characters>'
+$env:Development__AdminPassword = '<one-time password: 14+ characters with lower and upper case, digit and symbol>'
 dotnet run --project src\Bitstream.Web
 ```
 
@@ -311,6 +313,7 @@ Restore the database backup only for data corruption, and only with the DBA.
 | --- | --- |
 | Application logs | `logs\` in each site folder: `bitstream-web-<date>.log`, `bitstream-api-<date>.log`, `crm-soap-<date>.log` (when SOAP logging is on) |
 | Audit log | Portal › Access Management › Audit Logs (export to Excel) |
+| Security alerts | Raised by Bitstream.Api; every administrator gets them in the bell and by email. Thresholds in `Security:Alerts` (see `api-deployment-guide.md`, section 8.1). |
 | Queues to watch | `ops.IntegrationMessage` by `Status` (Pending / DeadLettered), `ops.Notification` by `Status` (Failed) |
 | Health | `/health/live` (process up), `/health/ready` (database, schema, integrations) |
 | Backups | Database: full daily + log every 15 min. The key ring lives in the database (`ops.DataProtectionKeys`) and is backed up with it; keep the Data Protection certificate (with private key) in the certificate store backup. |

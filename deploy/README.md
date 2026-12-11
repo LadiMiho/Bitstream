@@ -1,7 +1,10 @@
 # Environment provisioning and deployment
 
-> **Step-by-step instructions for production are in
-> [`docs/deployment/production-deployment-guide.md`](../docs/deployment/production-deployment-guide.md).**
+> **Step-by-step instructions are in the deployment guides:**
+> [`web-deployment-guide.md`](../docs/deployment/web-deployment-guide.md) (the portal and the
+> database), [`api-deployment-guide.md`](../docs/deployment/api-deployment-guide.md) (the CRM
+> interface and background workers), and the combined
+> [`production-deployment-guide.md`](../docs/deployment/production-deployment-guide.md).
 > This page explains the scripts.
 
 Windows Server and IIS, scripted end to end. TR-ARC-08 does not permit manual configuration of

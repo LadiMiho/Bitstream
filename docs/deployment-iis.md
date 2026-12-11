@@ -1,7 +1,9 @@
 # Deployment — Windows Server and IIS
 
-> **For an actual deployment, follow
-> [`deployment/production-deployment-guide.md`](deployment/production-deployment-guide.md).**
+> **For an actual deployment, follow the guides in `deployment/`:
+> [`web-deployment-guide.md`](deployment/web-deployment-guide.md),
+> [`api-deployment-guide.md`](deployment/api-deployment-guide.md), or the combined
+> [`production-deployment-guide.md`](deployment/production-deployment-guide.md).**
 > This page is the background: why the platform is deployed this way. Where the two differ
 > (settings names, the email gateway, the first administrator), the guide is current.
 
