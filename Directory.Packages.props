@@ -5,33 +5,42 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
+  <!--
+    Every Microsoft.* and System.Security.Cryptography.* package of the .NET 10 line is on one
+    patch version, 10.0.16. Moving one of them forces the others (NU1109, package downgrade,
+    Warning As Error), and a security advisory on any of them fails restore (NU1902/NU1903), so
+    they move together. December 2026: 10.0.0 to 10.0.16 for GHSA-47j5-f64q-w7xc (moderate) and
+    GHSA-fq9x-gv3c-8fxr (high) in Microsoft.Extensions.Identity.Core and
+    Microsoft.AspNetCore.Identity.EntityFrameworkCore. The older notes below say why a package was
+    first pinned above the 10.0.0 line.
+  -->
   <ItemGroup>
     <!-- Persistence -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
 
     <!-- UserManager<User>/RoleManager<Role> for credential storage (TR-SEC-01/02) and the
          user/role CRUD surface, backed by Identity's own EF store and migrations
          (Bitstream.Infrastructure.Persistence/Identity/BitstreamIdentityDbContext.cs). ADR-0002
          ("no EF migrations, ever") is narrowly overridden for this one subsystem only — every
          other table stays on the hand-written T-SQL under db/mssql/, unmigrated. -->
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
 
     <!-- UserManager<User>/RoleManager<Role> themselves (Bitstream.Application's own reference) —
          the managers/interfaces, no EF Core, no database driver. -->
-    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
 
     <!-- IdentityUser<TKey>/IdentityRole<TKey> (Bitstream.Application/Identity/User.cs, Role.cs).
          Deliberately the "Stores" package, not "...EntityFrameworkCore" — Application must not
          reference an EF-Core-flavored Identity package; the EF store itself lives only in
          Bitstream.Infrastructure.Persistence. -->
-    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
 
     <!-- Needed only for the `dotnet ef migrations` design-time tooling
          (BitstreamIdentityDbContextFactory). Not referenced by any shipped assembly's runtime
          path. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
 
     <!-- ASP.NET Core's own encryption-at-rest primitive (not a bespoke cipher), used to protect
          the TOTP authenticator key and other rows in the UserTokens table
@@ -45,12 +54,12 @@
          props' CentralPackageTransitivePinningEnabled still needs a version pinned for it here,
          since Identity.EntityFrameworkCore pulls it in transitively and the version it would
          otherwise resolve to has GHSA-9mv3-2cwr-p262 (CVE-2026-40372, critical). -->
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.7" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.16" />
 
     <!-- Stores the Data Protection key ring in the shared database (ops.DataProtectionKeys), so
          every host and machine can read what another encrypted — the TOTP authenticator keys in
-         dbo.UserTokens among them. Same 10.0.0 line as the EF Core packages it builds on. -->
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.0" />
+         dbo.UserTokens among them. Same patch line as the EF Core packages it builds on. -->
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
 
     <!-- Transitive dependency pulled in by Microsoft.AspNetCore.Identity.EntityFrameworkCore.
          Pinned explicitly (CentralPackageTransitivePinningEnabled) because the version it would
@@ -58,7 +67,7 @@
          As Error) — GHSA-23rf-6693-g89p and others. 10.0.7, not 10.0.0: Microsoft.AspNetCore.DataProtection
          10.0.7 above requires >= 10.0.7 of this package transitively; NU1109 (package downgrade,
          Warning As Error) fails restore otherwise. -->
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.13" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
 
     <!-- Transitive (Microsoft.Data.SqlClient and the Data Protection packages). Pinned
          (CentralPackageTransitivePinningEnabled) because the versions they would otherwise
@@ -66,13 +75,13 @@
          (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7); NU1902/NU1903 fail restore. The Xml pin
          above moved from 10.0.7 to 10.0.13 for the same reason (GHSA-7hqp-7c5m-4vq6,
          GHSA-c399-9853-6jmj, GHSA-r955-8q5j-3h83). -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
 
     <!-- Presentation -->
     <!-- 10.0.11, not 10.0.0: pulls Microsoft.OpenApi >= 2.7.5, patching GHSA-v5pm-xwqc-g5wc
          (a circular-schema-reference stack overflow in Microsoft.OpenApi 2.0.0-preview.11
          through 2.7.4). NU1903 (Warning As Error) fails restore on the vulnerable range. -->
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
 
     <!-- Renders the TOTP enrollment QR code server-side (Bitstream.Web only). Pure managed,
          PNG-byte output with no System.Drawing dependency — matters on a Windows Server target
@@ -88,19 +97,19 @@
     <!-- 10.0.7, not 10.0.0, on this and Hosting.Abstractions below: Microsoft.AspNetCore.DataProtection
          10.0.7 above requires >= 10.0.7 of both transitively; NU1109 (package downgrade, Warning As
          Error) fails restore otherwise. -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.7" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.7" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.16" />
 
     <!-- Tests -->
     <!-- InMemory stands in for SQL Server only in tests that need a real query pipeline behind
          a repository (no SQL Server instance is available in this environment, see
          README.md "Verification status"). Bulk operations (ExecuteUpdateAsync) are not
          supported by this provider, so tests that exercise them use hand-written fakes instead. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />
